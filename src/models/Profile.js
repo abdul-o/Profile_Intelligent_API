@@ -9,6 +9,7 @@ const profileSchema = new mongoose.Schema({
   age: Number,
   age_group: String,
   country_id: String,
+  country_name: String,
   country_probability: Number,
   created_at: String
 });
