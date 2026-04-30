@@ -11,7 +11,8 @@ const profileSchema = new mongoose.Schema({
   country_id: String,
   country_name: String,
   country_probability: Number,
-  created_at: String
+  created_at: String,
+  refresh_token: String
 });
 
 module.exports = mongoose.model("Profile", profileSchema);

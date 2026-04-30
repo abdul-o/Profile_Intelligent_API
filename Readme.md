@@ -1,334 +1,161 @@
-<!-- # 🧠 Profile Classification API (Stage 1 – Backend)
+# Insighta Labs+ — Backend System
 
-A Node.js backend service that integrates multiple external APIs to classify a name, stores the processed data in a database, and exposes endpoints to manage profiles.
+## Overview
 
----
-
-## 🚀 Features
-
-* Multi-API integration (Gender, Age, Nationality)
-* Data processing and classification logic
-* Persistent storage using MongoDB
-* Idempotent profile creation (no duplicates)
-* Filtering support on query parameters
-* RESTful API design
-* Proper error handling and validation
+Insighta Labs+ is a profile intelligence system that integrates multiple external APIs, processes user data, and exposes it through secure, role-based endpoints. The system supports CLI and Web interfaces with full authentication, authorization, and security mechanisms.
 
 ---
 
-## 🛠️ Tech Stack
+## System Architecture
 
-* Node.js
-* Express.js
-* MongoDB (Mongoose)
-* Axios
-* UUID (v7)
-* CORS
+* **Backend (Node.js + Express + MongoDB)**
+* **CLI Tool (Node.js)**
+* **Web Portal (Next.js)**
 
----
+All interfaces communicate with the same backend via HTTP.
 
-## 📡 Base URL
-
-```id="baseurl"
-https://your-deployment-url/api
+```
+CLI → Backend API ← Web Portal
 ```
 
 ---
 
-## 📌 Endpoints
+## Authentication Flow
 
-### 1. Create Profile
+1. User logs in (CLI or Web)
+2. Backend generates:
 
-```id="create"
-POST /profiles
+   * Access Token (short-lived)
+   * Refresh Token (long-lived)
+3. Tokens are handled differently:
+
+   * CLI → stored in `~/.insighta/credentials.json`
+   * Web → stored as HTTP-only cookies
+4. On expiry:
+
+   * CLI → auto refresh using refresh token
+   * Web → handled via cookies + CSRF protection
+
+---
+
+## Token Handling
+
+* Access Token: 3 minutes expiry
+* Refresh Token: 5 minutes expiry
+* Refresh tokens are:
+
+  * Stored in database
+  * Rotated on every refresh
+  * Single-use only
+
+---
+
+## Role-Based Access Control
+
+Two roles:
+
+* **admin**
+* **analyst**
+
+Authorization is enforced via middleware:
+
+* Admin → full access
+* Analyst → restricted access
+
+---
+
+## API Versioning
+
+Requests must include:
+
 ```
-
-Request:
-
-```json
-{
-  "name": "ella"
-}
+X-API-Version: 1
 ```
 
 ---
 
-### 2. Get Single Profile
+## Pagination
 
-```id="single"
-GET /profiles/:id
-```
+* Default limit: 10
+* Supports page & limit query parameters
 
 ---
 
-### 3. Get All Profiles
-
-```id="all"
-GET /profiles
-```
-
-Optional Query Parameters:
-
-* gender
-* country_id
-* age_group
+## Natural Language Search
 
 Example:
 
-```id="filter"
-GET /profiles?gender=male&country_id=NG
+```
+/api/profiles/search?q=young males in nigeria
 ```
 
+Backend parses:
+
+* Age group
+* Gender
+* Country
+
 ---
 
-### 4. Delete Profile
+## CLI Usage
 
-```id="delete"
-DELETE /profiles/:id
+Install globally:
+
+```
+npm link
 ```
 
----
+Commands:
 
-## 🧮 Processing Logic
-
-* **Age Group**
-
-  * 0–12 → child
-  * 13–19 → teenager
-  * 20–59 → adult
-  * 60+ → senior
-
-* **Nationality**
-
-  * Highest probability country is selected
-
----
-
-## ⚠️ Error Handling
-
-* 400 → Missing name
-* 422 → Invalid type
-* 404 → Profile not found
-* 502 → External API failure
-* 500 → Server error
-
-All errors follow:
-
-```json
-{
-  "status": "error",
-  "message": "..."
-}
+```
+insighta login --username adisa
+insighta profiles
+insighta search "young males"
 ```
 
----
+Features:
 
-## 🗄️ Database
-
-* MongoDB Atlas
-* Collection: `profiles`
-
----
-
-## 🌐 CORS
-
-```id="cors"
-Access-Control-Allow-Origin: *
-```
+* Token storage
+* Auto token refresh
+* Secure API access
 
 ---
 
-## 🧪 Testing
+## Security Features
 
-You can test endpoints using:
-
-* Postman
-* Thunder Client
-* Curl
-
----
-
-## 🚀 Deployment
-
-Deployed on:
-
-* Railway / Vercel / etc.
+* JWT Authentication
+* HTTP-only Cookies
+* CSRF Protection
+* Rate Limiting
+* Request Logging
 
 ---
 
-## 📄 License
+## Endpoints
 
-This project is for assessment purposes. -->
+### Auth
 
+* POST `/auth/login`
+* POST `/auth/refresh`
 
-# 🧠 Profile Intelligence API (Stage 2)
+### Profiles
 
-A Node.js backend system that supports advanced querying, filtering, sorting, pagination, and natural language search over demographic profile data.
-
----
-
-## 🚀 Features
-
-* Advanced filtering (multiple conditions)
-* Sorting (age, created_at, gender_probability)
-* Pagination (page, limit)
-* Natural language query parsing
-* MongoDB data persistence
-* Seeded dataset (2026 profiles)
-* RESTful API design
+* POST `/api/profiles`
+* GET `/api/profiles`
+* GET `/api/profiles/:id`
+* DELETE `/api/profiles/:id`
+* GET `/api/profiles/search`
+* GET `/api/profiles/export`
 
 ---
 
-## 📡 Base URL
+## Deployment
 
-```text
-https://your-live-url/api
-```
-
----
-
-## 📌 Endpoints
-
-### 1. Get All Profiles
-
-```http
-GET /profiles
-```
-
-Supports:
-
-* Filters:
-
-  * gender
-  * age_group
-  * country_id
-  * min_age
-  * max_age
-  * min_gender_probability
-  * min_country_probability
-
-* Sorting:
-
-  * sort_by → age | created_at | gender_probability
-  * order → asc | desc
-
-* Pagination:
-
-  * page (default: 1)
-  * limit (default: 10, max: 50)
+Backend: (your deployed URL)
+Web: (your deployed URL)
 
 ---
 
-### 2. Natural Language Search
+## Author
 
-```http
-GET /profiles/search?q=<query>
-```
-
-Example:
-
-```text
-/profiles/search?q=young males from nigeria
-```
-
----
-
-## 🧠 Natural Language Parsing Approach
-
-The system uses a **rule-based parser** to interpret queries. No AI or external NLP tools are used.
-
-### Steps:
-
-1. Convert query to lowercase
-2. Match keywords using string checks
-3. Map keywords to database filters
-4. Build a MongoDB query object
-
----
-
-## 🔑 Supported Keywords & Mapping
-
-### Gender
-
-| Keyword | Filter            |
-| ------- | ----------------- |
-| male    | gender = "male"   |
-| female  | gender = "female" |
-
----
-
-### Age Groups
-
-| Keyword  | Filter                 |
-| -------- | ---------------------- |
-| child    | age_group = "child"    |
-| teenager | age_group = "teenager" |
-| adult    | age_group = "adult"    |
-| senior   | age_group = "senior"   |
-
----
-
-### Special Keyword
-
-| Keyword | Mapping                    |
-| ------- | -------------------------- |
-| young   | min_age = 16, max_age = 24 |
-
----
-
-### Age Conditions
-
-| Phrase   | Mapping      |
-| -------- | ------------ |
-| above 30 | min_age = 30 |
-
----
-
-### Country Mapping
-
-| Keyword | country_id |
-| ------- | ---------- |
-| nigeria | NG         |
-| kenya   | KE         |
-| angola  | AO         |
-| usa     | US         |
-
----
-
-## ⚠️ Limitations
-
-* Only predefined keywords are supported
-* Does not handle complex grammar or sentence structure
-* Cannot interpret ambiguous queries
-* Country mapping is limited to predefined values
-* Does not support multiple conditions like "between 20 and 30"
-* No fuzzy matching (exact keyword match required)
-
----
-
-## 🗄️ Database
-
-* MongoDB Atlas
-* Collection: profiles
-* Total Records: 2026
-
----
-
-## 🧪 Testing
-
-Use Postman or any HTTP client.
-
----
-
-## 🌐 CORS
-
-```text
-Access-Control-Allow-Origin: *
-```
-
----
-
-## 📄 License
-
-This project is for assessment purposes.
-
+Adisa Kadijat
